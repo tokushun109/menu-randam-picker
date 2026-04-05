@@ -72,6 +72,23 @@
       border-color: #888;
       color: #fff;
     }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #888;
+    }
+    .toggle-row input {
+      accent-color: #c0622f;
+    }
+    .filter-hint {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: #aaa;
+      line-height: 1.5;
+    }
 
     /* ピックボタン */
     .pick-btn {
@@ -155,8 +172,11 @@
       cursor: pointer;
       border: 2px solid transparent;
       font-size: 0.9rem;
+      color: inherit;
       transition: all 0.15s;
       box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      appearance: none;
+      width: 100%;
     }
     .alt-card:hover {
       border-color: #c0622f;
@@ -212,37 +232,27 @@
 
   <div class="filter-group">
     <div class="filter-label">🌸 季節</div>
-    <div class="chips" id="season-chips">
-      <span class="chip" data-type="season" data-val="春">春</span>
-      <span class="chip" data-type="season" data-val="夏">夏</span>
-      <span class="chip" data-type="season" data-val="秋">秋</span>
-      <span class="chip" data-type="season" data-val="冬">冬</span>
-    </div>
+    <div class="chips" id="season-chips"></div>
+    <label class="toggle-row" for="include-all-year">
+      <input type="checkbox" id="include-all-year">
+      通年メニューも候補に含める
+    </label>
+    <div class="filter-hint">季節タグが付いた料理だけを絞り込みたいときはオフのまま使えます。</div>
   </div>
 
   <div class="filter-group">
-    <div class="filter-label">🥩 食材ジャンル</div>
-    <div class="chips" id="ingredient-chips">
-      <span class="chip" data-type="ingredient" data-val="魚介">魚介</span>
-      <span class="chip" data-type="ingredient" data-val="豚肉">豚肉</span>
-      <span class="chip" data-type="ingredient" data-val="牛肉">牛肉</span>
-      <span class="chip" data-type="ingredient" data-val="鶏肉">鶏肉</span>
-      <span class="chip" data-type="ingredient" data-val="野菜">野菜メイン</span>
-      <span class="chip" data-type="ingredient" data-val="麺">麺類</span>
-      <span class="chip" data-type="ingredient" data-val="ご飯">ご飯もの</span>
-    </div>
+    <div class="filter-label">🥩 主な食材</div>
+    <div class="chips" id="main-ingredient-chips"></div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-label">🍚 主食</div>
+    <div class="chips" id="staple-chips"></div>
   </div>
 
   <div class="filter-group">
     <div class="filter-label">🚫 除外する</div>
-    <div class="chips" id="exclude-chips">
-      <span class="chip exclude" data-type="exclude" data-val="うどん">うどん</span>
-      <span class="chip exclude" data-type="exclude" data-val="鶏肉">鶏肉</span>
-      <span class="chip exclude" data-type="exclude" data-val="豚肉">豚肉</span>
-      <span class="chip exclude" data-type="exclude" data-val="牛肉">牛肉</span>
-      <span class="chip exclude" data-type="exclude" data-val="魚介">魚介</span>
-      <span class="chip exclude" data-type="exclude" data-val="鍋">鍋もの</span>
-    </div>
+    <div class="chips" id="exclude-chips"></div>
   </div>
 
 </div>
@@ -263,256 +273,7 @@
   <div class="history-list" id="history-list"></div>
 </div>
 
-<script>
-// ===== 料理リスト（menu_clean.txtより） =====
-const ALL_DISHES = [
-  "あんかけ天津飯","あんこう鍋","あんバターホットサンド","いなり寿司",
-  "うどん","うどん卵とき","うな丼","うま塩なべ","うーめん","うーめん(生姜スープ)",
-  "えびブロッコリー炒め","おでん","おでん残りカレーうどん","おろしハンバーグ",
-  "お好み焼き","お茶漬け","かに玉","かぼちゃサラダ","きつねうどん",
-  "きゅうりのたたき","きゅうりの塩昆布和え","きゅうりの浅漬け","きんぴらごぼう",
-  "さつまいもと豚肉の炒め煮","さつまいもの照り焼き","さわらの照り焼き","ざるそば",
-  "ざるラーメン","ししゃも","しゃけクリームパスタ","しゃぶしゃぶ","しゅうまい",
-  "じゃがチキン","すき焼き","すき焼きうどん","すき焼き春雨","そば","そば飯",
-  "たこ焼き","たたき丼","たらこうどん","たらのホイル焼き","だしうーめん",
-  "だし冷奴","ちゃんこ鍋","ちゃんぽん","つけラーメン","つけ麺","とんぺいちゃん",
-  "ひじきの煮物","ぶりの西京焼き","ぶり大根","ぶり照り","ほうれん草のおひたし",
-  "ほっけ焼き","めんたいうどん","もつ煮","もつ鍋","もつ鍋(醤油)","ゆずしゃぶ",
-  "れんこんと鶏肉の照り焼き","れんこんのきんぴら",
-  "アクアパッツァ","アゴだし鍋","アサリの酒蒸し","アスパラとエビと帆立の炒め",
-  "アスパラとエビの炒め","アスパラと帆立のバター炒め","アヒージョ",
-  "アボカドの海苔佃煮和え","アボカドサラダ","アボカドサーモンポキ丼",
-  "アンチョビエビポテト","エビチリ","エビトマトパスタ","エビマヨ","エビラーメン",
-  "オムビーフシチュー","オムライス","カツオのタタキ","カツ丼","カルパッチョ",
-  "カレイの煮付け","カレー","カレーうどん","カレーハンバーグ","カレーライス",
-  "カレーリゾット","ガパオライス","ガーリックシュリンプ","ガーリックトースト",
-  "キムチ鍋","キャベツと肉味噌炒め","キャロットラペ","キーマカレー","グラタン",
-  "ケイジャン焼","コブサラダ","サイコロステーキ","サバ焼き","サムギョプサル",
-  "サラダうどん","サンドイッチ","サーモンとほうれん草のクリームパスタ",
-  "サーモンアボカド丼","サーモンサラダ","サーモン丼","シチュー","シチューでカルボナーラ",
-  "シーフードお好み焼き","シーフードドリア","ジャガイモとひき肉のピリ辛炒め",
-  "ジャガイモのアンチョビ","ジャージャー麺","ジャーマンポテト","スペアリブ",
-  "スンドゥブ","スープ餃子","タコライス","タンメン","チキンカツ丼","チヂミ",
-  "チャプチェ","チャーハン","ツナときのこのトマトチキン煮込み","ドライカレー",
-  "ドライカレーリメイクドリア","ドリア","ナスとベーコンパスタ","ナスの煮浸し",
-  "ナスボロネーゼ","ナポリタン","ネギトロ丼","ネバネバそば","ハッシュドポーク",
-  "ハヤシライス","ハンバーガー","ハンバーグ","ハンバーグ(デミグラスソース)",
-  "バターチキンカレー","バターチキンカレーリゾット","バンバンジー","パイタン鍋うーめん",
-  "パスタ","パスタ(ボロネーゼ)","パリパリ中華麺","ビビンバ","ビーフシチュー",
-  "ビーフン","ピザ","ピザパン","ピーマンちりめんじゃこオカカ炒め","ピーマンの肉詰め",
-  "ピーマン塩昆布炒め","ブロッコリーとアボカドの海苔和え","ペペロンチーノ",
-  "ホイル焼き","ホイル焼き(白身魚)","ホットサンド","ボンゴレビアンコ","ポキ",
-  "ポテトサラダ","ポトフ","ポトフ(カレー風味)","マカロニサラダ","ミネストローネ",
-  "ミートソースパスタ","ムニエル","ラーメン","ロコモコ丼","ロールキャベツ",
-  "ロールサンド","ワンタンスープ","一風堂鍋","中華丼","中華煮込み","五目かに玉",
-  "五目ご飯","五目ちらし寿司","八宝菜","冷しゃぶ","冷たい中華そば","冷やし中華",
-  "冷奴","冷麺","卵サラダ","卵焼き","厚揚げ","厚揚げと豚肉のオイスターソース炒め",
-  "味噌ちゃんこうどん","味噌バターラーメン","味噌バター鍋","味噌ラーメン",
-  "味噌煮込みうどん","味噌鍋","和風きのこパスタ","唐揚げ","回鍋肉","塩だれ白菜",
-  "塩ラーメン","夏野菜カレー","夏野菜トマトカレー","大根と鶏肉の煮物","天ぷら",
-  "家系ラーメン","山菜うどん","山菜うーめん","山菜おろしうーめん","山菜そば",
-  "年越しうどん","年越しそば","恵方巻き","手作りナンピザ","手作りピザ","手巻き寿司",
-  "手羽元のさっぱり煮","手羽元の煮物","担々鍋","担々麺","揚げない唐揚げ",
-  "旨辛鍋うどん","昆布の旨塩炒め","明太子うどん","明太子パスタ","春雨サラダ",
-  "枝豆","梅きゅうりうーめん","梅きゅうりそうめん","水餃子スープ","汁なし担々麺",
-  "海老味噌つけ麺","海鮮丼","海鮮鍋","混ぜそば","混ぜ麺","炊き込みご飯",
-  "無限キャベツ","無限ピーマン","焼きししゃも","焼きそば","焼きとうもろこし",
-  "焼き魚","焼き鮭","焼き鳥","焼肉ビビンバ","焼肉丼","照り焼きチキン",
-  "照り焼きバーガー","照り焼きピザ","煮込みハンバーグ","煮込みラーメン","牛丼",
-  "牛丼のつゆでうどん","生パスタ","生パスタ(ボロネーゼ)","生姜焼き","白菜ちゃんぽん",
-  "白菜とエビのトロトロ煮","白菜と鶏もも肉炒め煮","白菜のクリーム煮","白菜鍋",
-  "皿うどん","秋刀魚の塩焼き","穴子の蒲焼き","筑前煮","肉うどん","肉じゃが",
-  "肉そば","肉まん","肉味噌キャベツ","肉味噌ラーメン","肉汁うどん","胡麻たんたん鍋",
-  "胡麻味噌豆乳うどん","胡麻味噌豆乳うーめん","胡麻豆乳坦々スープ","胡麻豆乳鍋",
-  "芋煮","芋煮のつゆでうどん","茶碗蒸し","西京漬け","西京焼き","親子丼",
-  "角煮","豚すき丼","豚バラキャベツうま塩炒め","豚丼","豚丼のつゆでうどん",
-  "豚汁","豚肉ときのこの甘酢炒め","豚肉ときのこ炒め","豚肉とさつまいものきのこ甘酢炒め",
-  "豚肉ともやしとキャベツの蒸し","豚肉とオクラの甘酢炒め","豚肉とキャベツの蒸し焼き",
-  "豚肉とキャベツ炒め","豚肉の甘酢炒め","豚肉オイスターソース炒め","豚骨ラーメン",
-  "辛味噌鍋","酢豚","野菜炒め","鍋","鍋うどん","鍋しゃぶ","鍋つゆラーメン",
-  "青椒肉絲","餃子","餃子スープ","餡掛けうどん","鮭とキノコの豆乳煮込み",
-  "鮭を使ったパスタ","鮭クリームパスタ","鮭ドリア","鯖のみぞれ煮","鯖の味噌煮",
-  "鴨そば","鴨と山菜のそば","鴨南蛮そば","鴨山菜うどん","鶏そぼろ丼",
-  "鶏のマーマレード焼き","鶏もも肉と大根の照り煮","鶏もも肉のトマト煮",
-  "鶏白湯うどん","鶏白湯のきしめんうどん","鶏白湯鍋","鶏肉のさっぱり煮",
-  "麻婆はるさめ","麻婆茄子","麻婆豆腐"
-];
-
-// ===== カテゴリ判定 =====
-function getIngredients(dish) {
-  const tags = new Set();
-  if (/うどん/.test(dish)) tags.add("うどん");
-  if (/鶏|親子丼|チキン|唐揚げ|手羽|筑前/.test(dish)) tags.add("鶏肉");
-  if (/豚|生姜焼き|回鍋肉|スペアリブ|角煮|とんぺい|ロールキャベツ|ハンバーグ|ハンバーガー|ロコモコ|ポーク|肉詰め|ピーマンの肉詰め|キャベツと肉|肉味噌|肉まん|青椒肉絲|酢豚|煮込み/.test(dish) && !/鶏|チキン/.test(dish)) tags.add("豚肉");
-  if (/牛|ビーフ|焼肉|すき焼き|サイコロステーキ|牛丼|ハヤシ/.test(dish)) tags.add("牛肉");
-  if (/鮭|さわら|ぶり|鯖|秋刀魚|かつお|カツオ|たら|穴子|ししゃも|ほっけ|えび|エビ|アサリ|海鮮|アクアパッツァ|ボンゴレ|うな丼|たこ|魚|カレイ|ムニエル|カルパッチョ|ポキ|サーモン|あんこう|かに|シーフード|ケイジャン|ホイル焼き|焼き魚|ネギトロ/.test(dish)) tags.add("魚介");
-  if (/麺|ラーメン|そば|うどん|パスタ|うーめん|焼きそば|ちゃんぽん|担々麺|そうめん|チャプチェ|ビーフン|皿うどん/.test(dish)) tags.add("麺");
-  if (/丼|ご飯|チャーハン|リゾット|ドリア|炊き込み|寿司|ビビンバ|タコライス|ガパオ|オムライス|チキンカツ丼|カツ丼|ピラフ/.test(dish)) tags.add("ご飯");
-  // 野菜メインの判定（肉・魚介がなければ野菜系とみなす）
-  if (tags.size === 0 || (tags.size === 1 && (tags.has("麺") || tags.has("ご飯")))) {
-    tags.add("野菜");
-  }
-  return tags;
-}
-
-function getSeasons(dish) {
-  const seasons = new Set();
-  // 春
-  if (/アサリ|さわら|春雨|アスパラ|カツオ|たけのこ|菜の花|新じゃが|ボンゴレ|アクアパッツァ|カルパッチョ|ムニエル/.test(dish)) seasons.add("春");
-  // 夏
-  if (/冷やし中華|冷麺|冷しゃぶ|冷奴|そうめん|枝豆|焼きとうもろこし|バンバンジー|冷たい中華/.test(dish)) seasons.add("夏");
-  // 秋
-  if (/秋刀魚|さつまいも|芋煮|きのこ|かぼちゃ|きのこ/.test(dish)) seasons.add("秋");
-  // 冬
-  if (/鍋|おでん|シチュー|すき焼き|ぶり大根|ビーフシチュー|もつ鍋|白菜鍋|キムチ鍋|あんこう|鴨|ゆずしゃぶ/.test(dish) && !/冷/.test(dish)) seasons.add("冬");
-  if (seasons.size === 0) seasons.add("年中");
-  return seasons;
-}
-
-// ===== フィルター状態 =====
-const activeFilters = {
-  season: new Set(),
-  ingredient: new Set(),
-  exclude: new Set()
-};
-
-// フィルター適用
-function applyFilters(dish) {
-  const ingTags = getIngredients(dish);
-  const seasonTags = getSeasons(dish);
-
-  // 除外チェック
-  for (const ex of activeFilters.exclude) {
-    if (ex === "うどん" && /うどん/.test(dish)) return false;
-    if (ex === "鶏肉" && ingTags.has("鶏肉")) return false;
-    if (ex === "豚肉" && ingTags.has("豚肉")) return false;
-    if (ex === "牛肉" && ingTags.has("牛肉")) return false;
-    if (ex === "魚介" && ingTags.has("魚介")) return false;
-    if (ex === "鍋" && /鍋|おでん/.test(dish)) return false;
-  }
-  // 季節フィルター（どれか一致すればOK）
-  if (activeFilters.season.size > 0) {
-    let match = false;
-    for (const s of activeFilters.season) {
-      if (seasonTags.has(s) || seasonTags.has("年中")) { match = true; break; }
-    }
-    if (!match) return false;
-  }
-  // 食材フィルター（どれか一致すればOK）
-  if (activeFilters.ingredient.size > 0) {
-    let match = false;
-    for (const ing of activeFilters.ingredient) {
-      if (ingTags.has(ing)) { match = true; break; }
-    }
-    if (!match) return false;
-  }
-  return true;
-}
-
-function getFiltered() {
-  return ALL_DISHES.filter(applyFilters);
-}
-
-function updateCount() {
-  const n = getFiltered().length;
-  document.getElementById("count-badge").textContent = `${n} 件が候補`;
-}
-
-// チップのクリック
-document.querySelectorAll(".chip").forEach(chip => {
-  chip.addEventListener("click", () => {
-    const type = chip.dataset.type;
-    const val = chip.dataset.val;
-    const set = activeFilters[type];
-    if (set.has(val)) {
-      set.delete(val);
-      chip.classList.remove("active");
-    } else {
-      set.add(val);
-      chip.classList.add("active");
-    }
-    updateCount();
-  });
-});
-
-// ===== ランダムピック =====
-const history = [];
-
-function pickRandom() {
-  const filtered = getFiltered();
-  if (filtered.length === 0) {
-    showResult(null);
-    return;
-  }
-  const picked = filtered[Math.floor(Math.random() * filtered.length)];
-  showResult(picked, filtered);
-  // 履歴追加
-  if (!history.includes(picked)) history.unshift(picked);
-  if (history.length > 10) history.pop();
-  updateHistory();
-}
-
-function showResult(dish, filtered) {
-  const card = document.getElementById("result-card");
-  const altTitle = document.getElementById("alt-title");
-  const altContainer = document.getElementById("alternatives");
-
-  if (!dish) {
-    card.innerHTML = '<div class="result-placeholder">😢 条件に合う料理が見つかりませんでした</div>';
-    altTitle.style.display = "none";
-    altContainer.innerHTML = "";
-    return;
-  }
-
-  const ingTags = getIngredients(dish);
-  const seasonTags = getSeasons(dish);
-  const badges = [...ingTags, ...seasonTags].filter(t => t !== "野菜" || ingTags.size === 1).slice(0, 4);
-
-  card.innerHTML = `
-    <div class="result-dish">${dish}</div>
-    <div class="result-badges">
-      ${badges.map(b => `<span class="badge">${b}</span>`).join("")}
-    </div>
-  `;
-
-  // 別候補（4件）
-  const others = filtered.filter(d => d !== dish);
-  const alts = [];
-  const used = new Set([dish]);
-  while (alts.length < 4 && others.length > alts.length) {
-    const r = others[Math.floor(Math.random() * others.length)];
-    if (!used.has(r)) { alts.push(r); used.add(r); }
-    if (used.size >= others.length + 1) break;
-  }
-
-  if (alts.length > 0) {
-    altTitle.style.display = "block";
-    altContainer.innerHTML = alts.map(a =>
-      `<div class="alt-card" onclick="selectAlt('${a.replace(/'/g, "\\'")}', event)">${a}</div>`
-    ).join("");
-  } else {
-    altTitle.style.display = "none";
-    altContainer.innerHTML = "";
-  }
-}
-
-function selectAlt(dish, e) {
-  const filtered = getFiltered();
-  showResult(dish, filtered);
-  if (!history.includes(dish)) history.unshift(dish);
-  if (history.length > 10) history.pop();
-  updateHistory();
-}
-
-function updateHistory() {
-  const section = document.getElementById("history-section");
-  const list = document.getElementById("history-list");
-  if (history.length === 0) { section.style.display = "none"; return; }
-  section.style.display = "block";
-  list.innerHTML = history.map(h => `<span class="history-item">${h}</span>`).join("");
-}
-
-updateCount();
-</script>
+<script src="./data/dishes.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>
